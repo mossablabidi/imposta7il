@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+  name          String?
+  role          String   @default("user")
+  wallet        Float    @default(0)
+  referralCode  String   @unique
+  referredBy    String?
+  createdAt     DateTime @default(now())
+  orders        Order[]
+  walletRequests WalletRequest[]
+  referrals     Referral[] @relation("UserReferrals")
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  price       Float
+  image       String
+  fileUrl     String?
+  category    String   @default("general")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  status      String   @default("pending")
+  total       Float
+  paymentMethod String @default("wallet")
+  paymentProof String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  items       OrderItem[]
+}
+
+model OrderItem {
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  price     Float
+  quantity  Int      @default(1)
+}
+
+model PaymentMethod {
+  id          String @id @default(uuid())
+  name        String
+  details     String
+  active      Boolean @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model WalletRequest {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  amount      Float
+  status      String   @default("pending")
+  paymentMethod String
+  proofImage  String
+  notes       String?
+  adminNotes  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Referral {
+  id          String   @id @default(uuid())
+  referrerId  String
+  referrer    User     @relation("UserReferrals", fields: [referrerId], references: [id])
+  referredEmail String
+  referredName  String?
+  createdAt   DateTime @default(now())
+  earnings    ReferralEarning[]
+}
+
+model ReferralEarning {
+  id          String   @id @default(uuid())
+  referralId  String
+  referral    Referral @relation(fields: [referralId], references: [id])
+  amount      Float
+  percentage  Float    @default(10)
+  description String
+  createdAt   DateTime @default(now())
+}
